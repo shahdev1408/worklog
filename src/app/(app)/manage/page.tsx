@@ -47,16 +47,19 @@ export default function ManagePage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
         {/* Companies */}
         <SimpleList
-          title="Companies" icon={Briefcase} items={companies} placeholder="New company name…"
-          onAdd={async (name) => {
+          title="Companies" 
+          icon={Briefcase} 
+          items={companies} 
+          placeholder="New company name…"
+          onAdd={async (name: string) => {
             const { data } = await supabase.from('companies').insert({ name }).select().single()
             if (data) setCompanies(prev => [...prev, data].sort((a,b) => a.name.localeCompare(b.name)))
           }}
-          onEdit={async (id, name) => {
+          onEdit={async (id: string, name: string) => {
             await supabase.from('companies').update({ name }).eq('id', id)
             setCompanies(prev => prev.map(c => c.id === id ? { ...c, name } : c))
           }}
-          onDelete={async (id) => {
+          onDelete={async (id: string) => {
             if (!confirm('Delete company and ALL its projects/logs?')) return
             await supabase.from('companies').delete().eq('id', id)
             setCompanies(prev => prev.filter(c => c.id !== id))
@@ -65,21 +68,22 @@ export default function ManagePage() {
 
         {/* Projects — with expandable details */}
         <ProjectList
-          projects={projects} companies={companies}
-          onAdd={async (name, companyId) => {
+          projects={projects} 
+          companies={companies}
+          onAdd={async (name: string, companyId: string) => {
             const { data } = await supabase.from('projects').insert({ name, company_id: companyId }).select().single()
             if (data) setProjects(prev => [...prev, data].sort((a,b) => a.name.localeCompare(b.name)))
           }}
-          onEdit={async (id, name) => {
+          onEdit={async (id: string, name: string) => {
             await supabase.from('projects').update({ name }).eq('id', id)
             setProjects(prev => prev.map(p => p.id === id ? { ...p, name } : p))
           }}
-          onDelete={async (id) => {
+          onDelete={async (id: string) => {
             if (!confirm('Delete project and all its logs?')) return
             await supabase.from('projects').delete().eq('id', id)
             setProjects(prev => prev.filter(p => p.id !== id))
           }}
-          onUpdateDetails={async (id, details) => {
+          onUpdateDetails={async (id: string, details: Partial<ProjectWithDetails>) => {
             await supabase.from('projects').update(details).eq('id', id)
             setProjects(prev => prev.map(p => p.id === id ? { ...p, ...details } : p))
           }}
@@ -87,17 +91,22 @@ export default function ManagePage() {
 
         {/* Sub-projects */}
         <SimpleList
-          title="Sub-projects" icon={Layers} items={subProjects} placeholder="New sub-project name…"
-          parentLabel="Project" parentItems={projects} parentIdKey="project_id"
-          onAdd={async (name, parentId) => {
+          title="Sub-projects" 
+          icon={Layers} 
+          items={subProjects} 
+          placeholder="New sub-project name…"
+          parentLabel="Project" 
+          parentItems={projects} 
+          parentIdKey="project_id"
+          onAdd={async (name: string, parentId?: string) => {
             const { data } = await supabase.from('sub_projects').insert({ name, project_id: parentId }).select().single()
             if (data) setSubProjects(prev => [...prev, data].sort((a,b) => a.name.localeCompare(b.name)))
           }}
-          onEdit={async (id, name) => {
+          onEdit={async (id: string, name: string) => {
             await supabase.from('sub_projects').update({ name }).eq('id', id)
             setSubProjects(prev => prev.map(sp => sp.id === id ? { ...sp, name } : sp))
           }}
-          onDelete={async (id) => {
+          onDelete={async (id: string) => {
             await supabase.from('sub_projects').delete().eq('id', id)
             setSubProjects(prev => prev.filter(sp => sp.id !== id))
           }}
@@ -107,8 +116,21 @@ export default function ManagePage() {
   )
 }
 
-// ── Simple list (companies & sub-projects) ──────────────────────────────────
-function SimpleList({ title, icon: Icon, items, placeholder, parentLabel, parentItems, parentIdKey, onAdd, onEdit, onDelete }: any) {
+// ── Strict Interface for SimpleList ──────────────────────────────────────────
+interface SimpleListProps {
+  title: string
+  icon: React.ElementType
+  items: Array<{ id: string; name: string; [key: string]: any }>
+  placeholder: string
+  parentLabel?: string
+  parentItems?: Array<{ id: string; name: string }>
+  parentIdKey?: string
+  onAdd: (name: string, parentId?: string) => Promise<void>
+  onEdit: (id: string, name: string) => Promise<void>
+  onDelete: (id: string) => Promise<void>
+}
+
+function SimpleList({ title, icon: Icon, items, placeholder, parentLabel, parentItems, parentIdKey, onAdd, onEdit, onDelete }: SimpleListProps) {
   const [newName, setNewName] = useState('')
   const [parentId, setParentId] = useState('')
   const [editId, setEditId] = useState<string|null>(null)
@@ -135,7 +157,7 @@ function SimpleList({ title, icon: Icon, items, placeholder, parentLabel, parent
         {parentLabel && parentItems && (
           <select className="input text-xs py-2" value={parentId} onChange={e => setParentId(e.target.value)}>
             <option value="">Select {parentLabel}…</option>
-            {parentItems.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            {parentItems.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         )}
         <div className="flex gap-2">
@@ -150,7 +172,7 @@ function SimpleList({ title, icon: Icon, items, placeholder, parentLabel, parent
       </div>
       <div className="space-y-1 max-h-72 overflow-y-auto pr-1">
         {items.length === 0 && <p className="text-xs text-slate-400 text-center py-4">Nothing yet.</p>}
-        {items.map((item: any) => (
+        {items.map((item) => (
           <div key={item.id} className="group flex items-center gap-2 px-2.5 py-2 rounded-lg hover:bg-slate-50">
             {editId === item.id ? (
               <div className="flex-1 flex gap-1.5 items-center">
@@ -165,7 +187,7 @@ function SimpleList({ title, icon: Icon, items, placeholder, parentLabel, parent
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-medium text-slate-700 truncate">{item.name}</p>
                   {parentIdKey && parentItems && (
-                    <p className="text-[10px] text-slate-400 truncate">in {parentItems.find((p: any) => p.id === item[parentIdKey])?.name || '—'}</p>
+                    <p className="text-[10px] text-slate-400 truncate">in {parentItems.find((p) => p.id === item[parentIdKey])?.name || '—'}</p>
                   )}
                 </div>
                 <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -282,47 +304,4 @@ function ProjectDetailsForm({ project, onSave }: { project: ProjectWithDetails; 
   })
 
   return (
-    <div className="bg-slate-50 border-t border-slate-100 p-3 space-y-2.5">
-      <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-2">Project Details</p>
-
-      <div>
-        <label className="flex items-center gap-1 text-[10px] font-semibold text-slate-500 uppercase mb-1"><Cpu size={10} /> Tech Stack</label>
-        <input type="text" className="input text-xs py-1.5" placeholder="React, Node.js, PostgreSQL…"
-          value={form.tech_stack} onChange={e => setForm(f => ({...f, tech_stack: e.target.value}))} />
-        <p className="text-[10px] text-slate-400 mt-0.5">Comma separated</p>
-      </div>
-
-      <div>
-        <label className="flex items-center gap-1 text-[10px] font-semibold text-slate-500 uppercase mb-1"><Globe size={10} /> Live URL</label>
-        <input type="url" className="input text-xs py-1.5" placeholder="https://example.com"
-          value={form.live_url} onChange={e => setForm(f => ({...f, live_url: e.target.value}))} />
-      </div>
-
-      <div>
-        <label className="flex items-center gap-1 text-[10px] font-semibold text-slate-500 uppercase mb-1"><GitBranch size={10} /> Repository URL</label>
-        <input type="url" className="input text-xs py-1.5" placeholder="https://github.com/…"
-          value={form.repo_url} onChange={e => setForm(f => ({...f, repo_url: e.target.value}))} />
-      </div>
-
-      <div>
-        <label className="flex items-center gap-1 text-[10px] font-semibold text-slate-500 uppercase mb-1"><Circle size={10} /> Status</label>
-        <select className="input text-xs py-1.5" value={form.status} onChange={e => setForm(f => ({...f, status: e.target.value}))}>
-          <option value="active">Active</option>
-          <option value="on-hold">On Hold</option>
-          <option value="completed">Completed</option>
-        </select>
-      </div>
-
-      <div>
-        <label className="flex items-center gap-1 text-[10px] font-semibold text-slate-500 uppercase mb-1"><FileText size={10} /> Notes</label>
-        <textarea className="input text-xs py-1.5 resize-none" rows={2} placeholder="Any extra notes…"
-          value={form.notes} onChange={e => setForm(f => ({...f, notes: e.target.value}))} />
-      </div>
-
-      <button onClick={() => onSave(form)}
-        className="w-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-medium py-2 rounded-lg transition-colors flex items-center justify-center gap-1">
-        <Check size={13} /> Save Details
-      </button>
-    </div>
-  )
-}
+    <div className="bg-slate-
