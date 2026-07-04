@@ -225,7 +225,7 @@ export default function ReportsPage() {
     const ensurePage = () => { if (y > 185) { doc.addPage(); y = 15 } }
 
     if (viewMode === 'project') {
-      for (const [projId, pLogs] of byProject.entries()) {
+      for (const [projId, pLogs] of Array.from(byProject.entries())) {
         const proj = projects.find(p => p.id === projId)
         ensurePage()
         doc.setFontSize(11); doc.setFont('helvetica', 'bold'); doc.setTextColor(79, 70, 229)
@@ -244,7 +244,7 @@ export default function ReportsPage() {
         y = (doc as any).lastAutoTable.finalY + 12
       }
     } else if (viewMode === 'date') {
-      for (const [date, dLogs] of byDate.entries()) {
+      for (const [date, dLogs] of Array.from(byDate.entries())) {
         ensurePage()
         doc.setFontSize(11); doc.setFont('helvetica', 'bold'); doc.setTextColor(5, 150, 105)
         doc.text(format(parseISO(date), 'EEEE, dd MMMM yyyy'), 15, y); y += 6
@@ -262,7 +262,7 @@ export default function ReportsPage() {
         y = (doc as any).lastAutoTable.finalY + 12
       }
     } else {
-      for (const [cId, cLogs] of byCompany.entries()) {
+      for (const [cId, cLogs] of Array.from(byCompany.entries())) {
         const comp = companies.find(c => c.id === cId)
         ensurePage()
         doc.setFontSize(11); doc.setFont('helvetica', 'bold'); doc.setTextColor(180, 83, 9)
