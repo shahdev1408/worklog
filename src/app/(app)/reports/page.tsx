@@ -146,7 +146,7 @@ export default function ReportsPage() {
 
   // Unique project IDs in filtered logs
   const involvedProjectIds = useMemo(() =>
-    [...new Set(filteredLogs.map(l => l.project_id))], [filteredLogs])
+    Array.from(new Set(filteredLogs.map(l => l.project_id))), [filteredLogs])
 
   const filteredProjects = projects.filter(p => !companyId || p.company_id === companyId)
   const selectedCompany = companies.find(c => c.id === companyId)
